@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="ar" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JARVIS C++ CORE :: Windows AI Engine Download</title>
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@300;400;500;700&family=Orbitron:wght@400;600;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <!-- GSAP CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+  <!-- Three.js Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --bg-dark: #030509;
+      --primary-cyan: #00f3ff;
+      --primary-cyan-glow: rgba(0, 243, 255, 0.4);
+      --accent-orange: #ff5500;
+      --accent-purple: #9d00ff;
+      --text-main: #e0f7fc;
+      --text-muted: #64889e;
+      --panel-bg: rgba(6, 15, 29, 0.7);
+      --panel-border: rgba(0, 243, 255, 0.25);
+      --font-header: 'Orbitron', sans-serif;
+      --font-body: 'Rajdhani', sans-serif;
+      --font-code: 'Fira Code', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: var(--font-body);
+      font-size: 16px;
+      overflow-x: hidden;
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(0,0,0,0.7);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--primary-cyan);
+      box-shadow: 0 0 10px var(--primary-cyan);
+      border-radius: 3px;
+    }
+
+    /* Fixed WebGL Background Canvas */
+    #webgl-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+      pointer-events: auto;
+    }
+
+    /* Loading Screen */
+    #loader {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #020306;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.8s ease-out;
+    }
+    .loader-ring {
+      position: relative;
+      width: 140px;
+      height: 140px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .loader-ring svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+    .loader-ring circle {
+      fill: none;
+      stroke-width: 4;
+      stroke-linecap: round;
+    }
+    .loader-ring .bg { stroke: rgba(0, 243, 255, 0.1); }
+    .loader-ring .progress {
+      stroke: var(--primary-cyan);
+      stroke-dasharray: 400;
+      stroke-dashoffset: 400;
+      transition: stroke-dashoffset 0.1s linear;
+      filter: drop-shadow(0 0 8px var(--primary-cyan));
+    }
+    .loader-text {
+      position: absolute;
+      font-family: var(--font-header);
+      font-weight: 700;
+      font-size: 1.2rem;
+      color: var(--primary-cyan);
+      text-shadow: 0 0 10px var(--primary-cyan-glow);
+    }
+    .loader-status {
+      margin-top: 24px;
+      font-family: var(--font-code);
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      letter-spacing: 2px;
+    }
+
+    /* Floating Navigation Header */
+    nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 40px;
+      background: linear-gradient(180deg, rgba(3,5,9,0.95) 0%, rgba(3,5,9,0.4) 100%);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(0, 243, 255, 0.15);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border: 2px solid var(--primary-cyan);
+      border-radius: 50%;
+      box-shadow: 0 0 14px var(--primary-cyan-glow);
+      animation: pulse-ring 3s infinite ease-in-out;
+    }
+    .brand-title {
+      font-family: var(--font-header);
+      font-size: 1.3rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: #fff;
+    }
+    .brand-title span { color: var(--primary-cyan); }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .nav-btn {
+      background: rgba(0, 243, 255, 0.1);
+      border: 1px solid var(--primary-cyan);
+      color: var(--primary-cyan);
+      padding: 8px 16px;
+      font-family: var(--font-header);
+      font-size: 0.75rem;
+      cursor: pointer;
+      border-radius: 4px;
+      transition: all 0.25s ease;
+      text-decoration: none;
+    }
+    .nav-btn:hover {
+      background: var(--primary-cyan);
+      color: #000;
+      box-shadow: 0 0 15px var(--primary-cyan);
+    }
+
+    /* Primary Download Button in Nav Bar pointing to Garvis-main.zip */
+    .btn-download-primary {
+      background: linear-gradient(135deg, rgba(0, 243, 255, 0.3), rgba(255, 85, 0, 0.35));
+      border: 1.5px solid var(--primary-cyan);
+      color: #ffffff;
+      font-family: var(--font-header);
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      padding: 10px 22px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 0 20px rgba(0, 243, 255, 0.35);
+      transition: all 0.3s ease;
+      text-decoration: none;
+    }
+    .btn-download-primary:hover {
+      background: linear-gradient(135deg, var(--primary-cyan), var(--accent-orange));
+      color: #000;
+      box-shadow: 0 0 30px var(--primary-cyan);
+      transform: translateY(-2px);
+    }
+    .btn-icon {
+      font-size: 1.1rem;
+    }
+
+    /* Scrollable Page Wrapper */
+    #scroll-wrapper {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      pointer-events: none;
+    }
+
+    .interactive-card {
+      pointer-events: auto;
+    }
+
+    section {
+      min-height: 100vh;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 90px 24px;
+      position: relative;
+    }
+
+    /* Section 1: Hero */
+    #hero {
+      text-align: center;
+    }
+    .hero-badge {
+      display: inline-block;
+      padding: 6px 16px;
+      background: rgba(0, 243, 255, 0.08);
+      border: 1px solid var(--primary-cyan);
+      border-radius: 20px;
+      color: var(--primary-cyan);
+      font-family: var(--font-code);
+      font-size: 0.85rem;
+      margin-bottom: 20px;
+      letter-spacing: 2px;
+    }
+    .hero-title {
+      font-family: var(--font-header);
+      font-size: 4rem;
+      font-weight: 900;
+      letter-spacing: 6px;
+      color: #fff;
+      text-shadow: 0 0 30px var(--primary-cyan-glow);
+      line-height: 1.1;
+    }
+    .hero-title span {
+      background: linear-gradient(135deg, #00f3ff, #9d00ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero-subtitle {
+      font-size: 1.2rem;
+      color: var(--text-muted);
+      margin-top: 16px;
+      max-width: 620px;
+      line-height: 1.6;
+    }
+
+    .hero-ctas {
+      margin-top: 30px;
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      pointer-events: auto;
+    }
+
+    .hero-btn-main {
+      background: linear-gradient(135deg, var(--primary-cyan), #0077ff);
+      color: #000;
+      border: none;
+      font-family: var(--font-header);
+      font-weight: 800;
+      font-size: 0.95rem;
+      padding: 14px 32px;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 0 0 25px rgba(0, 243, 255, 0.4);
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+    .hero-btn-main:hover {
+      transform: translateY(-3px) scale(1.03);
+      box-shadow: 0 0 35px var(--primary-cyan);
+    }
+
+    .hero-btn-secondary {
+      background: rgba(255, 255, 255, 0.05);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      font-family: var(--font-header);
+      font-weight: 600;
+      font-size: 0.95rem;
+      padding: 14px 28px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    .hero-btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: var(--primary-cyan);
+    }
+
+    .scroll-indicator {
+      position: absolute;
+      bottom: 30px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      color: var(--primary-cyan);
+      font-family: var(--font-code);
+      font-size: 0.75rem;
+      animation: bounce 2s infinite;
+    }
+    .scroll-arrow {
+      width: 20px;
+      height: 20px;
+      border-right: 2px solid var(--primary-cyan);
+      border-bottom: 2px solid var(--primary-cyan);
+      transform: rotate(45deg);
+    }
+
+    /* Glassmorphism Section Container */
+    .content-box {
+      width: 100%;
+      max-width: 1100px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(20px);
+      border-radius: 16px;
+      padding: 40px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      position: relative;
+    }
+    .content-box::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 200px;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--primary-cyan), transparent);
+    }
+
+    .section-title {
+      font-family: var(--font-header);
+      font-size: 2rem;
+      color: #fff;
+      letter-spacing: 3px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    .section-subtitle {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 1rem;
+      margin-bottom: 36px;
+    }
+
+    /* Grid Layout for Capabilities */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 20px;
+    }
+    .feature-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(0, 243, 255, 0.15);
+      border-radius: 12px;
+      padding: 24px;
+      transition: all 0.3s ease;
+    }
+    .feature-card:hover {
+      border-color: var(--primary-cyan);
+      transform: translateY(-5px);
+      box-shadow: 0 10px 25px rgba(0, 243, 255, 0.15);
+    }
+    .feature-icon {
+      font-size: 2rem;
+      margin-bottom: 12px;
+      color: var(--primary-cyan);
+    }
+    .feature-card h3 {
+      font-family: var(--font-header);
+      font-size: 1.1rem;
+      color: #fff;
+      margin-bottom: 8px;
+    }
+    .feature-card p {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    /* Benchmarks & Diagnostics Section */
+    .bench-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 30px;
+    }
+    @media (max-width: 768px) {
+      .bench-grid { grid-template-columns: 1fr; }
+      .hero-title { font-size: 2.5rem; }
+    }
+
+    .metric-row {
+      margin-bottom: 16px;
+    }
+    .metric-header {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-code);
+      font-size: 0.85rem;
+      margin-bottom: 6px;
+    }
+    .bar-bg {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary-cyan), var(--accent-purple));
+      width: 85%;
+      box-shadow: 0 0 10px var(--primary-cyan);
+      transition: width 0.5s ease;
+    }
+
+    #telemetry-canvas {
+      width: 100%;
+      height: 120px;
+      background: rgba(0,0,0,0.4);
+      border: 1px solid rgba(0, 243, 255, 0.2);
+      border-radius: 8px;
+      margin-top: 12px;
+    }
+
+    /* Terminal Section */
+    .terminal-wrapper {
+      width: 100%;
+      background: rgba(2, 6, 12, 0.9);
+      border: 1px solid var(--primary-cyan);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 0 30px rgba(0, 243, 255, 0.2);
+    }
+    .terminal-bar {
+      height: 36px;
+      background: rgba(0, 243, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      border-bottom: 1px solid rgba(0, 243, 255, 0.2);
+    }
+    .terminal-dots { display: flex; gap: 6px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .dot-red { background: #ff5f56; }
+    .dot-yellow { background: #ffbd2e; }
+    .dot-green { background: #27c93f; }
+    .terminal-title { font-family: var(--font-code); font-size: 0.8rem; color: var(--primary-cyan); }
+
+    .terminal-content {
+      height: 250px;
+      padding: 16px;
+      font-family: var(--font-code);
+      font-size: 0.85rem;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      color: #92b8d0;
+    }
+    .log-line .tag { color: var(--primary-cyan); font-weight: bold; }
+    .log-line .success { color: #00ff88; }
+    .log-line .warning { color: var(--accent-orange); }
+
+    .terminal-input-bar {
+      display: flex;
+      align-items: center;
+      padding: 10px 16px;
+      background: rgba(0, 0, 0, 0.5);
+      border-top: 1px solid rgba(0, 243, 255, 0.15);
+    }
+    .terminal-prompt { font-family: var(--font-code); color: var(--primary-cyan); margin-right: 8px; }
+    .terminal-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #fff;
+      font-family: var(--font-code);
+      font-size: 0.85rem;
+    }
+
+    /* Cyber Download Modal */
+    #download-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: rgba(2, 5, 12, 0.85);
+      backdrop-filter: blur(16px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+    #download-modal.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-box {
+      width: 90%;
+      max-width: 580px;
+      background: rgba(8, 20, 38, 0.95);
+      border: 1px solid var(--primary-cyan);
+      border-radius: 16px;
+      padding: 32px;
+      box-shadow: 0 0 50px rgba(0, 243, 255, 0.3);
+      position: relative;
+    }
+    .modal-close {
+      position: absolute;
+      top: 18px;
+      right: 20px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.5rem;
+      cursor: pointer;
+      transition: color 0.2s ease;
+    }
+    .modal-close:hover { color: var(--primary-cyan); }
+    
+    .modal-title {
+      font-family: var(--font-header);
+      font-size: 1.5rem;
+      color: #fff;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .modal-subtitle {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin-bottom: 24px;
+    }
+
+    .download-options {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .dl-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1.5px solid var(--primary-cyan);
+      border-radius: 12px;
+      transition: all 0.25s ease;
+      text-decoration: none;
+      box-shadow: 0 0 15px rgba(0, 243, 255, 0.15);
+    }
+    .dl-item:hover {
+      background: rgba(0, 243, 255, 0.12);
+      box-shadow: 0 0 25px var(--primary-cyan);
+      transform: translateY(-2px);
+    }
+    .dl-info {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .dl-icon { font-size: 2rem; }
+    .dl-name { font-family: var(--font-header); font-size: 1rem; color: #fff; }
+    .dl-meta { font-family: var(--font-code); font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
+    .dl-action {
+      background: linear-gradient(135deg, var(--primary-cyan), var(--accent-orange));
+      color: #000;
+      border: none;
+      padding: 10px 20px;
+      font-family: var(--font-header);
+      font-size: 0.8rem;
+      font-weight: 800;
+      border-radius: 6px;
+      box-shadow: 0 0 15px rgba(0, 243, 255, 0.4);
+    }
+
+    .windows-info-box {
+      margin-top: 20px;
+      padding: 14px;
+      background: rgba(0, 243, 255, 0.05);
+      border: 1px dashed rgba(0, 243, 255, 0.3);
+      border-radius: 8px;
+      font-family: var(--font-code);
+      font-size: 0.78rem;
+      color: #a0c4de;
+      line-height: 1.5;
+    }
+
+    footer {
+      width: 100%;
+      text-align: center;
+      padding: 30px;
+      color: var(--text-muted);
+      font-family: var(--font-code);
+      font-size: 0.8rem;
+      border-top: 1px solid rgba(255,255,255,0.05);
+      background: rgba(3, 5, 9, 0.95);
+    }
+
+    @keyframes pulse-ring {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.08); opacity: 0.8; }
+    }
+    @keyframes bounce {
+      0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+      40% { transform: translateY(-10px); }
+      60% { transform: translateY(-5px); }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- WebGL Background Canvas -->
+  <canvas id="webgl-canvas"></canvas>
+
+  <!-- Loading Screen -->
+  <div id="loader">
+    <div class="loader-ring">
+      <svg viewBox="0 0 140 140">
+        <circle class="bg" cx="70" cy="70" r="60"></circle>
+        <circle class="progress" id="loader-circle" cx="70" cy="70" r="60"></circle>
+      </svg>
+      <div class="loader-text" id="loader-text">0%</div>
+    </div>
+    <div class="loader-status" id="loader-status">INITIALIZING 3D ENGINE...</div>
+  </div>
+
+  <!-- Header Navigation -->
+  <nav>
+    <div class="brand">
+      <div class="brand-logo"></div>
+      <div class="brand-title">JARVIS <span>C++ CORE</span></div>
+    </div>
+    <div class="nav-actions">
+      <button class="nav-btn" id="audio-toggle">AUDIO: ON</button>
+      <!-- DIRECT DOWNLOAD LINK FOR YOUR REAL ZIP FILE Garvis-main.zip -->
+      <a href="Garvis-main.zip" download="Garvis-main.zip" class="btn-download-primary" id="nav-dl-btn">
+        <span class="btn-icon">📥</span>
+        <span>حمل جارفيس (Garvis-main.zip)</span>
+      </a>
+    </div>
+  </nav>
+
+  <!-- Windows Download Modal -->
+  <div id="download-modal">
+    <div class="modal-box">
+      <button class="modal-close" id="modal-close-btn">&times;</button>
+      <div class="modal-title">📥 تحميل مشروع جارفيس (Garvis-main.zip)</div>
+      <div class="modal-subtitle">JARVIS C++ Core Official Project Release Package (4.5 MB)</div>
+      
+      <div class="download-options">
+        <!-- Direct File Download Link pointing to your real zip Garvis-main.zip -->
+        <a href="Garvis-main.zip" download="Garvis-main.zip" class="dl-item" id="modal-dl-item">
+          <div class="dl-info">
+            <div class="dl-icon">🖥️</div>
+            <div>
+              <div class="dl-name">JARVIS C++ Core Engine (Garvis-main.zip)</div>
+              <div class="dl-meta">Garvis-main.zip • 4.5 MB Official Windows Release</div>
+            </div>
+          </div>
+          <button class="dl-action">تحميل الآن</button>
+        </a>
+      </div>
+
+      <div class="windows-info-box">
+        <p>💡 <strong>تعليمات التشغيل:</strong></p>
+        <p>1. اضغط زر التحميل وحمّل ملف المشروع <code>Garvis-main.zip</code>.</p>
+        <p>2. قم بفك الضغط عن الملف في أي مكان على جهازك.</p>
+        <p>3. ابدأ بتشغيل المشروع واستخدامه فورًا!</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scrollable Content Wrapper -->
+  <div id="scroll-wrapper">
+    <!-- SECTION 1: HERO -->
+    <section id="hero">
+      <div class="hero-badge">OFFICIAL RELEASE :: Garvis-main.zip</div>
+      <h1 class="hero-title">JARVIS <span>C++ CORE</span></h1>
+      <p class="hero-subtitle">High-performance AI core engine built from scratch in C++. Complete with custom memory management, SIMD vectorization, and instant binary package downloads.</p>
+      
+      <div class="hero-ctas">
+        <!-- DIRECT WINDOWS ZIP DOWNLOAD BUTTON IN HERO -->
+        <a href="Garvis-main.zip" download="Garvis-main.zip" class="hero-btn-main" id="hero-dl-btn">
+          <span>📥 تحميل جارفيس الان</span>
+          <span>(Garvis-main.zip - 4.5 MB)</span>
+        </a>
+        <button class="hero-btn-secondary" id="overdrive-btn">⚡ OVERDRIVE MODE</button>
+      </div>
+
+      <div class="scroll-indicator">
+        <span>SCROLL DOWN TO EXPLORE</span>
+        <div class="scroll-arrow"></div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: C++ CAPABILITIES -->
+    <section id="capabilities">
+      <div class="content-box interactive-card">
+        <h2 class="section-title">⚡ C++ CORE ARCHITECTURE</h2>
+        <p class="section-subtitle">Zero-cost abstractions engineered for extreme compute efficiency</p>
+        
+        <div class="cards-grid">
+          <div class="feature-card">
+            <div class="feature-icon">🧠</div>
+            <h3>Custom Memory Pool</h3>
+            <p>Page-locked arena allocators preventing fragmentation and ensuring O(1) allocation speed.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon">⚡</div>
+            <h3>Lock-Free Concurrency</h3>
+            <p>Work-stealing task queues leveraging atomic operations across multi-core CPU architectures.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon">🚀</div>
+            <h3>SIMD AVX-512</h3>
+            <p>Direct hardware vectorization executing parallel matrix multiplications at maximum clock speed.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon">🛠️</div>
+            <h3>LLVM JIT Compiler</h3>
+            <p>Dynamic runtime machine code synthesis for custom deep learning routines.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: BENCHMARKS & TELEMETRY -->
+    <section id="benchmarks">
+      <div class="content-box interactive-card">
+        <h2 class="section-title">📊 SYSTEM DIAGNOSTICS & METRICS</h2>
+        <p class="section-subtitle">Real-time performance benchmarks and hardware utilization telemetry</p>
+        
+        <div class="bench-grid">
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+              <h3 style="font-family: var(--font-header); font-size: 1rem; color: #fff;">LIVE BENCHMARKS</h3>
+              <button class="nav-btn" id="run-bench-btn">RUN TEST</button>
+            </div>
+            
+            <div class="metric-row">
+              <div class="metric-header">
+                <span>Matrix Multiplier (10k x 10k)</span>
+                <span id="bench-val-1" style="color: var(--primary-cyan)">0.12 ms</span>
+              </div>
+              <div class="bar-bg"><div class="bar-fill" id="bench-bar-1" style="width: 90%;"></div></div>
+            </div>
+
+            <div class="metric-row">
+              <div class="metric-header">
+                <span>Lock-Free Queue Throughput</span>
+                <span id="bench-val-2" style="color: var(--primary-cyan)">14.8M ops/s</span>
+              </div>
+              <div class="bar-bg"><div class="bar-fill" id="bench-bar-2" style="width: 85%;"></div></div>
+            </div>
+          </div>
+
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+              <h3 style="font-family: var(--font-header); font-size: 1rem; color: #fff;">WAVEFORM TELEMETRY</h3>
+              <span id="fps-counter" style="font-family: var(--font-code); color: #00ff88;">60 FPS</span>
+            </div>
+            <div class="metric-row">
+              <div class="metric-header">
+                <span>CPU POOL LOAD</span>
+                <span id="cpu-text">34%</span>
+              </div>
+              <div class="bar-bg"><div class="bar-fill" id="cpu-bar" style="width: 34%;"></div></div>
+            </div>
+            <canvas id="telemetry-canvas"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: INTERACTIVE TERMINAL -->
+    <section id="terminal">
+      <div class="content-box interactive-card">
+        <h2 class="section-title">🖥️ INTERACTIVE C++ RUNTIME</h2>
+        <p class="section-subtitle">Type commands into the terminal below to interface with the core</p>
+        
+        <div class="terminal-wrapper">
+          <div class="terminal-bar">
+            <div class="terminal-dots">
+              <div class="dot dot-red"></div>
+              <div class="dot dot-yellow"></div>
+              <div class="dot dot-green"></div>
+            </div>
+            <div class="terminal-title">jarvis_core_runtime.cpp — bash</div>
+            <div></div>
+          </div>
+          <div class="terminal-content" id="terminal-logs"></div>
+          <div class="terminal-input-bar">
+            <span class="terminal-prompt">jarvis@cpp-core:~$</span>
+            <input type="text" class="terminal-input" id="terminal-input" placeholder="Type 'help' or 'download' or 'boost'..." autocomplete="off" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer>
+      JARVIS C++ ENGINE © 2026 :: ENGINEERED WITH THREE.JS & GSAP
+    </footer>
+  </div>
+
+  <!-- Main 3D JavaScript Module -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+    /* Synthesizer Audio Effects */
+    class AudioSynthesizer {
+      constructor() { this.enabled = true; this.ctx = null; }
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioContext();
+        }
+      }
+      playHoverSound() {
+        if (!this.enabled) return;
+        this.init();
+        const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(440, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, this.ctx.currentTime + 0.08);
+        gain.gain.setValueAtTime(0.04, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.08);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(); osc.stop(this.ctx.currentTime + 0.08);
+      }
+      playPulseSound() {
+        if (!this.enabled) return;
+        this.init();
+        const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(150, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(60, this.ctx.currentTime + 0.3);
+        gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.3);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(); osc.stop(this.ctx.currentTime + 0.3);
+      }
+      playOverdriveSound() {
+        if (!this.enabled) return;
+        this.init();
+        const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(200, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1200, this.ctx.currentTime + 0.6);
+        gain.gain.setValueAtTime(0.25, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.6);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(); osc.stop(this.ctx.currentTime + 0.6);
+      }
+    }
+
+    const soundFX = new AudioSynthesizer();
+    document.getElementById('audio-toggle').addEventListener('click', (e) => {
+      soundFX.enabled = !soundFX.enabled;
+      e.target.innerText = `AUDIO: ${soundFX.enabled ? 'ON' : 'OFF'}`;
+    });
+
+    /* Jarvis Application */
+    class JarvisApp {
+      constructor() {
+        this.canvas = document.getElementById('webgl-canvas');
+        this.mouse = new THREE.Vector2();
+        this.raycaster = new THREE.Raycaster();
+        this.isHovered = false;
+        this.isOverdrive = false;
+        this.scrollPercent = 0;
+        this.clock = new THREE.Clock();
+        this.fpsCount = 0;
+        this.fpsTime = 0;
+
+        this.initThree();
+        this.setupPostProcessing();
+        this.createNebulaBackground();
+        this.createMatrixRainDataLayer();
+        this.createJarvisCoreAvatar();
+        this.setupEventListeners();
+        this.setupDownloadHandlers();
+        this.initTerminal();
+        this.initTelemetry();
+        this.animate();
+
+        setTimeout(() => this.updateLoaderProgress(100), 800);
+      }
+
+      initThree() {
+        this.scene = new THREE.Scene();
+        this.scene.fog = new THREE.FogExp2(0x030509, 0.015);
+        this.camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 1000);
+        this.camera.position.set(0, 0, 18);
+
+        this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true });
+        this.renderer.setSize(window.innerWidth, window.innerHeight);
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+        const ambientLight = new THREE.AmbientLight(0x00f3ff, 0.6);
+        this.scene.add(ambientLight);
+        const p1 = new THREE.PointLight(0x00f3ff, 3, 50); p1.position.set(10, 10, 10); this.scene.add(p1);
+        const p2 = new THREE.PointLight(0xff5500, 2, 50); p2.position.set(-10, -10, 10); this.scene.add(p2);
+      }
+
+      setupPostProcessing() {
+        this.composer = new EffectComposer(this.renderer);
+        this.composer.addPass(new RenderPass(this.scene, this.camera));
+        this.bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.5, 0.8, 0.15);
+        this.composer.addPass(this.bloomPass);
+      }
+
+      createNebulaBackground() {
+        const count = 2000;
+        const geometry = new THREE.BufferGeometry();
+        const positions = new Float32Array(count * 3);
+        const colors = new Float32Array(count * 3);
+        const c1 = new THREE.Color(0x00f3ff), c2 = new THREE.Color(0x9d00ff);
+
+        for (let i = 0; i < count; i++) {
+          positions[i * 3] = (Math.random() - 0.5) * 120;
+          positions[i * 3 + 1] = (Math.random() - 0.5) * 120;
+          positions[i * 3 + 2] = (Math.random() - 0.5) * 120;
+          const c = c1.clone().lerp(c2, Math.random());
+          colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
+        }
+        geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        this.nebula = new THREE.Points(geometry, new THREE.PointsMaterial({ size: 0.6, vertexColors: true, transparent: true, opacity: 0.6 }));
+        this.scene.add(this.nebula);
+      }
+
+      createMatrixRainDataLayer() {
+        const snippets = ["template<typename T>", "std::make_unique<Core>()", "0x7FFF00A8", "co_yield", "constexpr", "AVX512_MMULT()", "reinterpret_cast<void*>", "alignas(64)"];
+        const canvas = document.createElement('canvas');
+        canvas.width = 512; canvas.height = 512;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#00f3ff'; ctx.font = '24px "Fira Code", monospace';
+        snippets.forEach((s, i) => { ctx.fillText(s, 20, 30 + i * 45); });
+        const texture = new THREE.CanvasTexture(canvas);
+
+        const count = 1000;
+        const geometry = new THREE.BufferGeometry();
+        const positions = new Float32Array(count * 3);
+        const speeds = new Float32Array(count);
+        for (let i = 0; i < count; i++) {
+          positions[i * 3] = (Math.random() - 0.5) * 60;
+          positions[i * 3 + 1] = (Math.random() - 0.5) * 60;
+          positions[i * 3 + 2] = (Math.random() - 0.5) * 40 - 10;
+          speeds[i] = 0.05 + Math.random() * 0.15;
+        }
+        geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        this.matrixSpeeds = speeds;
+        this.matrixRain = new THREE.Points(geometry, new THREE.PointsMaterial({ size: 0.8, map: texture, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending }));
+        this.scene.add(this.matrixRain);
+      }
+
+      createJarvisCoreAvatar() {
+        this.avatarGroup = new THREE.Group();
+        this.coreMaterial = new THREE.MeshStandardMaterial({ color: 0x00f3ff, emissive: 0x00a2ff, emissiveIntensity: 0.8, roughness: 0.1 });
+        this.coreMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(2.4, 4), this.coreMaterial);
+        this.avatarGroup.add(this.coreMesh);
+
+        this.shieldMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(3.2, 2), new THREE.MeshBasicMaterial({ color: 0x00f3ff, wireframe: true, transparent: true, opacity: 0.35 }));
+        this.avatarGroup.add(this.shieldMesh);
+
+        this.rings = [];
+        [0.5, -0.4, 0.8].forEach((rot, idx) => {
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(4 + idx * 0.7, 0.04, 16, 100), new THREE.MeshStandardMaterial({ color: 0x00f3ff, emissive: 0x00f3ff, emissiveIntensity: 0.6 }));
+          ring.rotation.set(rot, rot * 0.5, 0);
+          ring.userData = { speed: (idx + 1) * 0.008 };
+          this.avatarGroup.add(ring);
+          this.rings.push(ring);
+        });
+
+        this.crystals = [];
+        const crystalGeo = new THREE.OctahedronGeometry(0.25, 0);
+        const crystalMat = new THREE.MeshStandardMaterial({ color: 0x00f3ff, emissive: 0x00f3ff, emissiveIntensity: 1 });
+        for (let i = 0; i < 10; i++) {
+          const crystal = new THREE.Mesh(crystalGeo, crystalMat);
+          const angle = (i / 10) * Math.PI * 2;
+          crystal.position.set(Math.cos(angle) * 5.5, (Math.random() - 0.5) * 2, Math.sin(angle) * 5.5);
+          crystal.userData = { angle, speed: 0.01 };
+          this.avatarGroup.add(crystal);
+          this.crystals.push(crystal);
+        }
+        this.scene.add(this.avatarGroup);
+      }
+
+      updateLoaderProgress(percent) {
+        const circle = document.getElementById('loader-circle');
+        const text = document.getElementById('loader-text');
+        const loader = document.getElementById('loader');
+        if (!circle || !text) return;
+        circle.style.strokeDashoffset = 400 - (400 * percent) / 100;
+        text.innerText = `${percent}%`;
+        if (percent >= 100 && loader.style.display !== 'none') {
+          setTimeout(() => {
+            gsap.to(loader, { opacity: 0, duration: 0.8, onComplete: () => loader.style.display = 'none' });
+          }, 200);
+        }
+      }
+
+      setupEventListeners() {
+        window.addEventListener('resize', () => {
+          this.camera.aspect = window.innerWidth / window.innerHeight;
+          this.camera.updateProjectionMatrix();
+          this.renderer.setSize(window.innerWidth, window.innerHeight);
+          this.composer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        window.addEventListener('scroll', () => {
+          const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+          this.scrollPercent = window.scrollY / (maxScroll || 1);
+        });
+
+        window.addEventListener('mousemove', (e) => {
+          this.mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+          this.mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        });
+
+        window.addEventListener('click', (e) => {
+          this.raycaster.setFromCamera(this.mouse, this.camera);
+          if (this.raycaster.intersectObjects(this.avatarGroup.children, true).length > 0) {
+            soundFX.playPulseSound();
+            gsap.to(this.coreMesh.scale, { x: 1.4, y: 1.4, z: 1.4, duration: 0.2, yoyo: true, repeat: 1 });
+            this.appendLog('[INTERACT]', 'SIMD Shockwave Pulse Emitted!', 'success');
+          }
+        });
+
+        document.getElementById('overdrive-btn').addEventListener('click', () => this.triggerOverdrive());
+        document.getElementById('run-bench-btn').addEventListener('click', () => this.runBench());
+      }
+
+      setupDownloadHandlers() {
+        const downloadElements = [
+          document.getElementById('nav-dl-btn'),
+          document.getElementById('hero-dl-btn'),
+          document.getElementById('modal-dl-item')
+        ];
+
+        downloadElements.forEach(el => {
+          if (el) {
+            el.addEventListener('click', () => {
+              soundFX.playOverdriveSound();
+              this.appendLog('[DOWNLOAD]', 'Downloading real project file: Garvis-main.zip (4.5 MB)', 'success');
+            });
+          }
+        });
+      }
+
+      triggerOverdrive() {
+        if (this.isOverdrive) return;
+        this.isOverdrive = true;
+        soundFX.playOverdriveSound();
+        this.appendLog('[ALERT]', 'OVERDRIVE MODE ENGAGED!', 'warning');
+
+        gsap.to(this.avatarGroup.rotation, { y: "+=" + (Math.PI * 6), duration: 2, ease: "power4.inOut", onComplete: () => this.isOverdrive = false });
+        gsap.to(this.bloomPass, { strength: 3.5, duration: 0.5, yoyo: true, repeat: 1 });
+      }
+
+      runBench() {
+        soundFX.playHoverSound();
+        const v1 = document.getElementById('bench-val-1'), v2 = document.getElementById('bench-val-2');
+        const b1 = document.getElementById('bench-bar-1'), b2 = document.getElementById('bench-bar-2');
+        gsap.to(b1, { width: "100%", duration: 0.4, yoyo: true, repeat: 3 });
+        gsap.to(b2, { width: "100%", duration: 0.4, yoyo: true, repeat: 3 });
+
+        setTimeout(() => {
+          const lat = (0.07 + Math.random() * 0.05).toFixed(2);
+          const ops = (16.5 + Math.random() * 2).toFixed(1);
+          v1.innerText = `${lat} ms`; v2.innerText = `${ops}M ops/s`;
+          b1.style.width = '92%'; b2.style.width = '88%';
+          this.appendLog('[BENCHMARK]', `Latency: ${lat}ms | Throughput: ${ops}M ops/s`, 'success');
+        }, 1200);
+      }
+
+      animate() {
+        requestAnimationFrame(() => this.animate());
+        const time = this.clock.getElapsedTime();
+
+        this.fpsCount++;
+        if (time - this.fpsTime >= 1) {
+          document.getElementById('fps-counter').innerText = `${this.fpsCount} FPS`;
+          this.fpsCount = 0; this.fpsTime = time;
+        }
+
+        if (this.avatarGroup) {
+          const scrollRotY = this.scrollPercent * Math.PI * 4;
+          const targetY = Math.sin(time * 1.8) * 0.3 - (this.scrollPercent * 2);
+          const targetZ = - (this.scrollPercent * 4);
+
+          this.avatarGroup.position.y = THREE.MathUtils.lerp(this.avatarGroup.position.y, targetY, 0.05);
+          this.avatarGroup.position.z = THREE.MathUtils.lerp(this.avatarGroup.position.z, targetZ, 0.05);
+
+          this.raycaster.setFromCamera(this.mouse, this.camera);
+          const intersects = this.raycaster.intersectObjects(this.avatarGroup.children, true);
+
+          if (intersects.length > 0) {
+            if (!this.isHovered) {
+              this.isHovered = true;
+              soundFX.playHoverSound();
+              gsap.to(this.coreMaterial.color, { r: 1, g: 0.33, b: 0, duration: 0.3 });
+            }
+            this.avatarGroup.rotation.y = THREE.MathUtils.lerp(this.avatarGroup.rotation.y, scrollRotY + this.mouse.x * 0.8, 0.05);
+          } else {
+            if (this.isHovered) {
+              this.isHovered = false;
+              gsap.to(this.coreMaterial.color, { r: 0, g: 0.95, b: 1, duration: 0.3 });
+            }
+            this.avatarGroup.rotation.y = THREE.MathUtils.lerp(this.avatarGroup.rotation.y, scrollRotY + time * 0.2, 0.05);
+          }
+
+          this.rings.forEach(r => { r.rotation.x += r.userData.speed; r.rotation.y += r.userData.speed; });
+          this.crystals.forEach(c => {
+            c.userData.angle += c.userData.speed;
+            c.position.x = Math.cos(c.userData.angle) * 5.5;
+            c.position.z = Math.sin(c.userData.angle) * 5.5;
+          });
+        }
+
+        if (this.matrixRain) {
+          const pos = this.matrixRain.geometry.attributes.position.array;
+          for (let i = 0; i < pos.length / 3; i++) {
+            pos[i * 3 + 1] -= this.matrixSpeeds[i] * (1 + this.scrollPercent * 2);
+            if (pos[i * 3 + 1] < -30) pos[i * 3 + 1] = 30;
+          }
+          this.matrixRain.geometry.attributes.position.needsUpdate = true;
+          this.matrixRain.rotation.y = this.mouse.x * 0.1;
+        }
+
+        if (this.nebula) this.nebula.rotation.y += 0.0005;
+        this.composer.render();
+      }
+
+      initTerminal() {
+        this.terminalLogs = document.getElementById('terminal-logs');
+        this.terminalInput = document.getElementById('terminal-input');
+
+        const logs = [
+          { tag: '[INIT]', msg: 'JARVIS C++ Kernel v4.2.0 initializing...', type: 'tag' },
+          { tag: '[MEM]', msg: 'Allocating 64GB Page-Locked Arena Memory Pool... [OK]', type: 'success' },
+          { tag: '[DOWNLOAD]', msg: 'Real Project File Ready: Garvis-main.zip (4.5 MB)', type: 'success' }
+        ];
+
+        logs.forEach((l, i) => {
+          setTimeout(() => this.appendLog(l.tag, l.msg, l.type), i * 400);
+        });
+
+        this.terminalInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            const cmd = this.terminalInput.value.trim().toLowerCase();
+            this.terminalInput.value = '';
+            if (!cmd) return;
+            this.appendLog('user@jarvis:~$', cmd, 'tag');
+
+            switch (cmd) {
+              case 'help': this.appendLog('[HELP]', 'Commands: help | download | status | boost | cpp | clear', 'success'); break;
+              case 'download':
+                const a = document.createElement('a');
+                a.href = 'Garvis-main.zip';
+                a.download = 'Garvis-main.zip';
+                a.click();
+                this.appendLog('[DOWNLOAD]', 'Started downloading Garvis-main.zip', 'success');
+                break;
+              case 'status': this.appendLog('[STATUS]', 'Core: Online | File: Garvis-main.zip (4.5 MB)', 'success'); break;
+              case 'boost': this.triggerOverdrive(); break;
+              case 'cpp': this.appendLog('[C++]', 'Built with C++ zero-overhead abstractions.', 'success'); break;
+              case 'clear': this.terminalLogs.innerHTML = ''; break;
+              default: this.appendLog('[ERR]', `Unknown command: '${cmd}'`, 'warning');
+            }
+          }
+        });
+      }
+
+      appendLog(tag, msg, typeClass) {
+        const div = document.createElement('div');
+        div.className = 'log-line';
+        div.innerHTML = `<span class="${typeClass}">${tag}</span> ${msg}`;
+        this.terminalLogs.appendChild(div);
+        this.terminalLogs.scrollTop = this.terminalLogs.scrollHeight;
+      }
+
+      initTelemetry() {
+        const canvas = document.getElementById('telemetry-canvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        canvas.width = canvas.clientWidth; canvas.height = canvas.clientHeight;
+        let step = 0;
+        const draw = () => {
+          requestAnimationFrame(draw);
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.strokeStyle = 'rgba(0, 243, 255, 0.08)';
+          for (let x = 0; x < canvas.width; x += 20) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
+          ctx.strokeStyle = '#00f3ff'; ctx.shadowColor = '#00f3ff'; ctx.shadowBlur = 8; ctx.lineWidth = 2; ctx.beginPath();
+          step += 0.05;
+          const cpuVal = Math.sin(step) * 20 + 35;
+          document.getElementById('cpu-text').innerText = `${Math.round(cpuVal)}%`;
+          document.getElementById('cpu-bar').style.width = `${Math.round(cpuVal)}%`;
+          for (let x = 0; x < canvas.width; x++) {
+            const y = canvas.height / 2 + Math.sin(x * 0.04 + step) * 15;
+            if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        };
+        draw();
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => new JarvisApp());
+  </script>
+</body>
+</html>
